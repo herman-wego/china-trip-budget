@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>China Trip Budget — April 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --indigo: #4F46E5; --amber: #F59E0B; --emerald: #10B981;
+    --violet: #6366F1; --pink: #EC4899; --orange: #F97316;
+    --bg: #F9FAFB; --card: #FFFFFF; --border: #E5E7EB;
+    --text: #111827; --muted: #6B7280; --light: #9CA3AF;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 32px 24px; }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 700; }
+  .subtitle { color: var(--muted); font-size: 17px; margin-top: 4px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .total-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .total-amount { font-size: 40px; font-weight: 800; }
+  .total-sub { font-size: 13px; color: var(--light); margin-top: 2px; }
+  .total-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .mini-cards { display: flex; gap: 12px; }
+  .mini-card { text-align: center; padding: 10px 18px; border-radius: 12px; background: var(--bg); }
+  .mini-dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 auto 4px; }
+  .mini-label { font-size: 11px; color: var(--muted); }
+  .mini-val { font-size: 13px; font-weight: 600; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab { padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 500; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; transition: all .15s; }
+  .tab:hover { background: #F3F4F6; }
+  .tab.active { background: var(--indigo); color: white; border-color: var(--indigo); }
+
+  /* Grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .span2 { grid-column: 1 / -1; }
+  .chart-title { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+  .chart-box { position: relative; height: 260px; }
+
+  /* Top expenses */
+  .top3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .top-card { background: var(--bg); border-radius: 12px; padding: 16px; }
+  .top-rank { font-size: 22px; font-weight: 800; color: #D1D5DB; }
+  .top-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+  .top-name { font-size: 13px; font-weight: 500; margin-top: 8px; line-height: 1.4; }
+  .top-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .top-amount { font-size: 20px; font-weight: 700; margin-top: 8px; }
+
+  /* Timeline */
+  .tl-item { display: flex; gap: 16px; margin-bottom: 24px; }
+  .tl-item:last-child { margin-bottom: 0; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; }
+  .tl-circle { width: 40px; height: 40px; border-radius: 50%; color: white; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tl-line { width: 2px; flex: 1; background: #E5E7EB; margin-top: 4px; }
+  .tl-right { flex: 1; }
+  .tl-date { font-size: 12px; color: var(--light); font-weight: 500; }
+  .tl-badge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; font-weight: 500; margin-left: 6px; }
+  .tl-name { font-size: 14px; font-weight: 500; margin-top: 4px; }
+  .tl-bottom { display: flex; justify-content: space-between; margin-top: 4px; }
+  .tl-city { font-size: 12px; color: var(--muted); }
+  .tl-amount { font-size: 14px; font-weight: 600; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead { background: var(--bg); }
+  th { text-align: left; padding: 10px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  th:last-child { text-align: right; }
+  td { padding: 12px 16px; border-top: 1px solid #F3F4F6; }
+  td:last-child { text-align: right; font-weight: 600; }
+  tr:hover td { background: #FAFAFA; }
+  .status { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+  .s-confirmed { background: #D1FAE5; color: #065F46; }
+  .s-confirming { background: #FEF3C7; color: #92400E; }
+  .s-submitted { background: #DBEAFE; color: #1E40AF; }
+  tfoot td { border-top: 2px solid var(--border); font-weight: 700; font-size: 15px; background: var(--bg); }
+  tfoot td:last-child { color: var(--indigo); }
+
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  @media (max-width: 640px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .top3 { grid-template-columns: 1fr; }
+    .total-row { flex-direction: column; align-items: flex-start; }
+    .mini-cards { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div style="margin-bottom: 24px;">
+    <h1>China Trip Budget</h1>
+    <p class="subtitle">April 23 – 30, 2026 &nbsp;·&nbsp; Beijing → Pingyao → Xi'an</p>
+  </div>
+
+  <div class="card">
+    <div class="total-row">
+      <div>
+        <p class="total-label">Total Booked</p>
+        <p class="total-amount">SGD 850.40</p>
+        <p class="total-sub">9 bookings across 3 cities</p>
+      </div>
+      <div class="mini-cards" id="miniCards"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="timeline">Timeline</button>
+    <button class="tab" data-tab="details">All Bookings</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="pane active" id="pane-overview">
+    <div class="grid2">
+      <div class="card">
+        <p class="chart-title">By Category</p>
+        <div class="chart-box"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="card">
+        <p class="chart-title">By City</p>
+        <div class="chart-box"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="card span2">
+        <p class="chart-title">Top 3 Expenses</p>
+        <div class="top3" id="top3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="pane" id="pane-timeline">
+    <div class="card">
+      <p class="chart-title">Trip Timeline</p>
+      <div id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- DETAILS -->
+  <div class="pane" id="pane-details">
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table>
+        <thead><tr><th>Booking</th><th>City</th><th>Type</th><th>Date</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot><tr><td colspan="5">Total</td><td>SGD 850.40</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const BOOKINGS = [
+  { city: "Beijing", type: "Hotels", name: "Homeinn Plus (Chaoyangmen)", date: "Apr 23", day: 23, amount: 236.90, status: "Confirmed" },
+  { city: "Beijing", type: "Attractions", name: "Palace Museum (Forbidden City)", date: "Apr 24", day: 24, amount: 30.92, status: "Confirming" },
+  { city: "Beijing", type: "Attractions", name: "Mutianyu Great Wall (Bus + Cable Car)", date: "Apr 25", day: 25, amount: 95.04, status: "Confirmed" },
+  { city: "Beijing", type: "Attractions", name: "Temple of Heaven Combo Ticket", date: "Apr 26", day: 26, amount: 23.12, status: "Confirmed" },
+  { city: "Pingyao", type: "Hotels", name: "Yunzeju Guesthouse", date: "Apr 27", day: 27, amount: 63.60, status: "Confirmed" },
+  { city: "Pingyao", type: "Attractions", name: "Pingyao Ancient City Pass", date: "Apr 27", day: 27, amount: 44.84, status: "Confirmed" },
+  { city: "Beijing → Pingyao", type: "Trains", name: "Beijing Fengtai → Pingyao", date: "Apr 27", day: 27, amount: 101.08, status: "Reservation Submitted" },
+  { city: "Pingyao → Xi'an", type: "Trains", name: "Pingyao → Xi'an North", date: "Apr 30", day: 30, amount: 62.40, status: "Reservation Submitted" },
+  { city: "Xi'an", type: "Hotels", name: "Ruyi Business Travel Hotel", date: "Apr 30", day: 30, amount: 192.50, status: "Confirmed" },
+];
+
+const TYPE_COLORS = { Hotels: "#4F46E5", Trains: "#F59E0B", Attractions: "#10B981" };
+const CITY_COLORS = { Beijing: "#6366F1", Pingyao: "#EC4899", "Xi'an": "#F97316" };
+const STATUS_CLASS = { Confirmed: "s-confirmed", Confirming: "s-confirming", "Reservation Submitted": "s-submitted" };
+
+function sum(arr, key) { return arr.reduce((s, b) => s + b[key], 0); }
+function group(arr, key) {
+  const m = {};
+  arr.forEach(b => { const k = b[key]; m[k] = (m[k] || 0) + b.amount; });
+  return m;
+}
+
+// Mini summary cards
+const byType = group(BOOKINGS, "type");
+document.getElementById("miniCards").innerHTML = Object.entries(byType).map(([t, v]) =>
+  `<div class="mini-card"><div class="mini-dot" style="background:${TYPE_COLORS[t]}"></div><p class="mini-label">${t}</p><p class="mini-val">SGD ${v.toFixed(2)}</p></div>`
+).join("");
+
+// Tabs
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Pie chart
+const pieLabels = Object.keys(byType);
+const pieData = Object.values(byType);
+new Chart(document.getElementById("pieChart"), {
+  type: "doughnut",
+  data: {
+    labels: pieLabels,
+    datasets: [{ data: pieData, backgroundColor: pieLabels.map(l => TYPE_COLORS[l]), borderWidth: 0, hoverOffset: 6 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: "50%",
+    plugins: {
+      legend: { position: "bottom", labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10, font: { size: 13 } } },
+      tooltip: { callbacks: { label: ctx => ` SGD ${ctx.parsed.toFixed(2)} (${(ctx.parsed / 850.40 * 100).toFixed(0)}%)` } }
+    }
+  }
+});
+
+// Bar chart by city (aggregate train costs to origin city)
+const citySpend = {};
+BOOKINGS.forEach(b => {
+  const city = b.city.includes("→") ? b.city.split("→")[0].trim() : b.city;
+  citySpend[city] = (citySpend[city] || 0) + b.amount;
+});
+const cityEntries = Object.entries(citySpend).sort((a, b) => b[1] - a[1]);
+new Chart(document.getElementById("barChart"), {
+  type: "bar",
+  data: {
+    labels: cityEntries.map(e => e[0]),
+    datasets: [{
+      data: cityEntries.map(e => e[1]),
+      backgroundColor: cityEntries.map(e => CITY_COLORS[e[0]] || "#6366F1"),
+      borderRadius: 8, barThickness: 36
+    }]
+  },
+  options: {
+    indexAxis: "y", responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` SGD ${ctx.parsed.x.toFixed(2)}` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { callback: v => `$${v}` } },
+      y: { grid: { display: false }, ticks: { font: { size: 13, weight: "500" } } }
+    }
+  }
+});
+
+// Top 3
+const sorted = [...BOOKINGS].sort((a, b) => b.amount - a.amount);
+document.getElementById("top3").innerHTML = sorted.slice(0, 3).map((b, i) =>
+  `<div class="top-card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span class="top-rank">#${i + 1}</span>
+      <span class="top-badge" style="background:${TYPE_COLORS[b.type]}22;color:${TYPE_COLORS[b.type]}">${b.type}</span>
+    </div>
+    <p class="top-name">${b.name}</p>
+    <p class="top-meta">${b.city} · ${b.date}</p>
+    <p class="top-amount">SGD ${b.amount.toFixed(2)}</p>
+  </div>`
+).join("");
+
+// Timeline
+const tl = [...BOOKINGS].sort((a, b) => a.day - b.day);
+document.getElementById("timeline").innerHTML = tl.map((b, i) => {
+  const city = b.city.includes("→") ? b.city.split("→")[0].trim() : b.city;
+  return `<div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-circle" style="background:${CITY_COLORS[city] || '#6366F1'}">${b.day}</div>
+      ${i < tl.length - 1 ? '<div class="tl-line"></div>' : ''}
+    </div>
+    <div class="tl-right">
+      <span class="tl-date">${b.date}</span>
+      <span class="tl-badge" style="background:${TYPE_COLORS[b.type]}22;color:${TYPE_COLORS[b.type]}">${b.type}</span>
+      <p class="tl-name">${b.name}</p>
+      <div class="tl-bottom"><span class="tl-city">${b.city}</span><span class="tl-amount">SGD ${b.amount.toFixed(2)}</span></div>
+    </div>
+  </div>`;
+}).join("");
+
+// Table
+const tlSorted = [...BOOKINGS].sort((a, b) => a.day - b.day);
+document.getElementById("tableBody").innerHTML = tlSorted.map(b =>
+  `<tr>
+    <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.name}</td>
+    <td>${b.city}</td>
+    <td><span class="top-badge" style="background:${TYPE_COLORS[b.type]}22;color:${TYPE_COLORS[b.type]}">${b.type}</span></td>
+    <td>${b.date}</td>
+    <td><span class="status ${STATUS_CLASS[b.status]}">${b.status}</span></td>
+    <td>SGD ${b.amount.toFixed(2)}</td>
+  </tr>`
+).join("");
+</script>
+</body>
+</html>
